@@ -1,0 +1,38 @@
+---
+description: Dashboard components and data flow
+globs: src/components/dashboard/**
+alwaysApply: false
+---
+
+# Dashboard Architecture
+
+## Data Flow
+`DashboardContent` is the orchestrator. It fetches all data and passes to children:
+
+```
+DashboardContent
+├── MonthSelector (controls selectedMonth)
+├── SummaryCards (income, expenses, investments, net savings)
+│   ├── Click income/expenses/investments → drill-down dialog with category editing
+│   └── Click net savings → formula explanation dialog
+├── BudgetAlerts (categories above 75% of budget)
+├── SpendingInsights (50/30/20 analysis + AI chat)
+├── SpendingPieChart (category breakdown, clickable slices → drill-down)
+├── MonthlyBarChart (12-month income vs expenses)
+└── SpendingTrendChart (12-month spending trend line)
+```
+
+## Refresh Mechanism
+When a user edits a category in a drill-down dialog:
+1. `updateTransactionCategory()` is called
+2. `onCategoryChange` callback fires
+3. `DashboardContent.handleCategoryChange()` reloads totals, breakdown, and budgets
+
+## Category Drill-Down Dialogs
+Both `SummaryCards` and `SpendingPieChart` have drill-down tables where each transaction row has an inline category `<Select>` dropdown. Changes persist immediately to the database.
+
+## SpendingInsights Chat
+- Uses GPT-4o-mini with the user's actual financial data as system context
+- Maintains conversation history (last 10 messages)
+- Questions limited to 500 chars
+- Suggested quick-ask buttons for first-time users

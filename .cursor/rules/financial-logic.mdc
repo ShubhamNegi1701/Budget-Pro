@@ -1,0 +1,45 @@
+---
+description: Financial calculation rules and category classification logic
+globs: src/actions/transactions.ts,src/actions/budgets.ts,src/components/dashboard/**
+alwaysApply: false
+---
+
+# Financial Logic Rules
+
+## Category Exclusions (CRITICAL — must be consistent across ALL functions)
+
+| Category | Counted as Expense? | Counted as Income? | Special Treatment |
+|----------|---------------------|---------------------|-------------------|
+| Transfer | NO | NO | Excluded everywhere (credit card payments, account transfers) |
+| Investments | NO | NO | Shown in its own bucket; not in income or expense totals |
+| All others | YES (if type=expense) | YES (if type=income) | Normal |
+
+### Where this matters:
+- `getMonthlyTotals()` — Transfer skipped entirely, Investments go to `investments` bucket
+- `getCategoryBreakdown()` — Transfer and Investments filtered out
+- `getTransactionsByTypeAndMonth()` — income filter MUST exclude Transfer AND Investments
+- `getBudgetProgress()` — only counts type=expense, confirmed transactions
+
+## Net Savings Formula
+```
+Net Savings = Income − Expenses
+```
+Investments are NOT subtracted from net savings (they're wealth-building, not losses).
+
+## 50/30/20 Rule (Spending Insights)
+- Needs/Wants percentages use **income** as denominator, NOT expenses
+- `needsPct = needsTotal / income * 100`
+- `wantsPct = wantsTotal / income * 100`
+- Needs: Groceries, Utilities, Rent/Mortgage, Healthcare, Insurance, Transportation, Education, Fees & Charges
+- Wants: Dining, Entertainment, Shopping, Subscriptions, Travel, Personal Care, Gifts, Donations
+
+## Date Range Queries
+ALWAYS use `lastDayOfMonth()` from `@/lib/utils`:
+```typescript
+const startDate = `${month}-01`;
+const endDate = lastDayOfMonth(month);
+```
+NEVER construct end dates via `new Date(...).toISOString().split("T")[0]` — this has a timezone bug.
+
+## Tests
+Run `npm test` — 40 unit tests cover all financial logic, category classification, and validation.

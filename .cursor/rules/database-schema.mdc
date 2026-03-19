@@ -1,0 +1,32 @@
+---
+description: Database schema and Supabase conventions
+globs: supabase/**,src/actions/**
+alwaysApply: false
+---
+
+# Database Schema
+
+## Tables
+| Table | Key Columns | Notes |
+|-------|-------------|-------|
+| `accounts` | id, user_id, name, type (checking/savings/credit) | |
+| `categories` | id, user_id, name, icon, color, is_default | Seeded with DEFAULT_CATEGORIES on first load |
+| `statements` | id, user_id, account_id, month, year, status | status: processing/completed/failed |
+| `transactions` | id, user_id, statement_id, account_id, category_id, date, description, amount, type, is_confirmed | Main data table |
+| `category_rules` | id, user_id, match_pattern, category_id | Auto-categorization rules |
+| `budgets` | id, user_id, category_id, monthly_limit | Unique on (user_id, category_id) |
+
+## Important Constraints
+- `transactions.type` is `'income' | 'expense'` — there is no 'investment' type. Investments are identified by `category.name === "Investments"`.
+- `transactions.amount` is always positive (absolute value). The `type` field determines sign.
+- `transactions.is_confirmed` — only confirmed transactions appear in dashboard/reports.
+- All tables have RLS enabled but the app uses the service role key, so RLS is bypassed. User scoping is enforced via `user_id` filters in server actions.
+
+## Storage
+- Bucket `statements` stores uploaded files at path `{userId}/{timestamp}.{ext}`
+- Bucket is public-read for image URLs sent to OpenAI
+
+## Migrations
+- Full schema in `supabase/migration.sql`
+- Run via Supabase SQL Editor or Management API
+- When adding new tables/columns, update both the migration file and the TypeScript types in `src/types/index.ts`

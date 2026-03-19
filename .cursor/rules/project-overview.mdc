@@ -1,0 +1,30 @@
+---
+description: CashFlow budgeting app architecture and conventions
+alwaysApply: true
+---
+
+# CashFlow — Project Overview
+
+Personal budgeting app (Mint replacement). Single user, no multi-tenancy.
+
+## Tech Stack
+- **Next.js 16** (App Router, Server Actions, React 19)
+- **Clerk** for auth (middleware protects all routes except sign-in/up)
+- **Supabase** (PostgreSQL + Storage) via service role key (server-only)
+- **Tailwind + shadcn/ui** (components in `src/components/ui/`)
+- **Recharts** for charts, **OpenAI GPT-4o** for statement parsing, **GPT-4o-mini** for insights chat
+- **Vitest** for unit tests (`npm test`)
+
+## Directory Structure
+- `src/actions/` — Server actions (all use `"use server"`, all call `getUserId()` for auth)
+- `src/components/` — React components grouped by feature (accounts, budgets, categories, dashboard, upload, transactions, shared, ui)
+- `src/lib/` — Shared utilities: `supabase.ts`, `openai.ts`, `constants.ts`, `utils.ts`
+- `src/types/` — TypeScript interfaces
+- `src/__tests__/` — Vitest unit tests
+- `supabase/migration.sql` — Full database schema
+
+## Key Conventions
+- Every server action authenticates via `const userId = await getUserId()` which calls Clerk's `auth()`
+- Supabase client uses `SUPABASE_SERVICE_ROLE_KEY` (never exposed to client)
+- Use `lastDayOfMonth()` from `@/lib/utils` for date range queries — NEVER use `.toISOString()` for this (timezone bug)
+- All financial amounts stored as `numeric(12,2)` in the database

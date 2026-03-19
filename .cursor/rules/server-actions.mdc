@@ -1,0 +1,43 @@
+---
+description: Server action patterns and security requirements
+globs: src/actions/**
+alwaysApply: false
+---
+
+# Server Action Rules
+
+## Auth Pattern (REQUIRED for every exported function)
+```typescript
+async function getUserId() {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Unauthorized");
+  return userId;
+}
+```
+Every server action MUST call `getUserId()` as its first line. Never skip this.
+
+## Supabase Queries
+- Always filter by `user_id` — even though we use service role key, user scoping is enforced at the application level
+- Use `.eq("user_id", userId)` on every query
+- For date ranges, use `lastDayOfMonth()` from `@/lib/utils`
+
+## Input Validation
+- Validate all user inputs (month 1-12, year 2000-2100, file size < 20MB)
+- AI-parsed output must be schema-validated before database insertion
+- Chat questions capped at 500 chars, history capped at 20 messages
+
+## Revalidation
+After mutations, call `revalidatePath()` for affected routes:
+- Transaction changes → `/transactions` and `/`
+- Account/category changes → their respective routes
+- Statement changes → `/upload`
+
+## Key Actions
+| File | Purpose |
+|------|---------|
+| `accounts.ts` | CRUD for bank accounts |
+| `budgets.ts` | Per-category monthly budget limits |
+| `categories.ts` | CRUD + auto-categorization rules |
+| `insights-chat.ts` | GPT-4o-mini financial Q&A |
+| `statements.ts` | Upload, parse (GPT-4o), manage statements |
+| `transactions.ts` | CRUD, monthly totals, category breakdown, duplicate detection |

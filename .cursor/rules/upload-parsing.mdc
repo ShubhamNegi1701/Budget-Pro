@@ -1,0 +1,33 @@
+---
+description: Statement upload and AI parsing flow
+globs: src/actions/statements.ts,src/components/upload/**
+alwaysApply: false
+---
+
+# Upload & Parsing Flow
+
+## Supported Formats
+- Images (PNG, JPG, WEBP) — sent as image_url to GPT-4o
+- PDF — sent as base64 file attachment to GPT-4o
+- CSV — text extracted server-side, sent as text prompt
+- XLSX — converted to CSV via `xlsx` library, sent as text prompt
+
+## Flow: Upload → Parse → Review → Confirm
+1. **Upload** (`uploadStatement`): File → Supabase Storage, creates statement record (status: "processing")
+2. **Parse** (`parseStatement`): Sends to GPT-4o, validates response, applies category rules
+3. **Duplicate Check** (`checkDuplicates`): Compares (date + description + amount + account) against existing confirmed transactions
+4. **Review**: User reviews in table, can edit categories, skip duplicates, create auto-rules
+5. **Confirm** (`createTransactions`): Saves to DB, marks statement as "completed"
+
+## If parsing fails:
+- Statement status is set to "failed" (not left as "processing")
+- Stale processing/failed records can be bulk-cleaned via `cleanupStaleStatements()`
+
+## AI Prompt Location
+`src/lib/openai.ts` — `STATEMENT_PARSE_PROMPT` constant. When adding new categories, update BOTH:
+1. `src/lib/constants.ts` (DEFAULT_CATEGORIES array)
+2. The prompt's `suggested_category` list and rules
+
+## Upload Tracker
+Shows a grid of accounts × recent months with green checkmarks for uploaded months.
+Uses `getUploadCoverage()` which only counts status="completed" statements.
